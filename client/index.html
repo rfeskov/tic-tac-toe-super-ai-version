@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Four-Player Infinite Tic-Tac-Toe</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="left">
+        <h1>Infinite Tic-Tac-Toe</h1>
+        <div class="controls">
+          <input id="nickname" placeholder="Nickname" maxlength="24" />
+          <button id="saveNickname">Save</button>
+          <button id="joinQueue">Join 4-Player Queue</button>
+          <button id="playBots">Play with Bots</button>
+        </div>
+        <p id="connection">Connecting...</p>
+        <p id="queue">Waiting players: 0 / 4</p>
+        <p id="turnInfo">Turn: -</p>
+        <p id="message"></p>
+        <div id="postGameActions" class="post-game hidden">
+          <p>Match finished. Ready for the next one?</p>
+          <button id="playAgainBtn">Join Next Game</button>
+          <button id="replayLastBtn">Replay Last Match</button>
+        </div>
+        <div id="players" class="players"></div>
+      </section>
+
+      <section class="center">
+        <canvas id="boardCanvas" width="900" height="600"></canvas>
+      </section>
+
+      <section class="right">
+        <h2>Leaderboard</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Pts</th>
+              <th>W</th>
+              <th>L</th>
+              <th>D</th>
+            </tr>
+          </thead>
+          <tbody id="rankingsBody"></tbody>
+        </table>
+        <h3>Recent Matches</h3>
+        <div id="matchHistory" class="match-history"></div>
+      </section>
+    </main>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/script.js"></script>
+  </body>
+</html>

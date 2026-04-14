@@ -1,66 +1,95 @@
-# Four-Player Tic-Tac-Toe with Ranking System
+# Four-Player Infinite Tic-Tac-Toe with Ranking System
 
 ## 📖 Project Description
-A lightweight, real-time web-based Tic-Tac-Toe variant designed for **four simultaneous players**. The game adapts the classic 2-player format into a 4x4 grid where players take turns placing their unique markers. The first player to align **3 marks** horizontally, vertically, or diagonally wins. 
+A lightweight, real-time web application that enables **four players** to play Tic-Tac-Toe on an **infinite 2D grid**. The game features live state synchronization, automatic win detection, and a persistent ranking system. Designed to run efficiently on a standard Linux server with minimal dependencies, it provides a smooth, browser-based multiplayer experience without requiring heavy frameworks or external services.
 
-The application includes a **persistent ranking system** that tracks wins, losses, draws, and calculates a simple player rating. Matches are synchronized in real-time, and the ranking leaderboard is accessible from the main lobby. The app is optimized for straightforward deployment on any Linux server.
-
-> *Note: "Simultaneous" refers to real-time multiplayer connectivity. Gameplay remains strictly turn-based to preserve fair play and deterministic state.*
+---
 
 ## 🏗️ Architecture
-The application follows a classic **client-server model** with real-time bidirectional communication:
-- **Backend Server**: Handles HTTP requests (serving static assets), WebSocket connections, game matchmaking, turn management, and ranking persistence.
-- **Game Engine**: Stateless logic module that validates moves, checks win/draw conditions, and emits state updates to connected clients.
-- **Client UI**: Lightweight frontend that renders the board, listens for server events, and handles user input without external frameworks.
-- **Storage Layer**: Flat JSON file or SQLite database (configurable) stores player profiles and match history for ranking calculations.
-- **Linux Deployment**: Runs as a long-lived process managed by `systemd` or `PM2`. Optionally reverse-proxied via Nginx and containerized with Docker.
+The application follows a **client-server model** with an authoritative backend and a reactive frontend:
 
-**Data Flow**:
-`Browser → WebSocket Connect → Lobby (wait for 4) → Game Room → Real-time Sync → Win/Loss → Update Ranking → Return to Lobby`
+```
+┌─────────────────┐       WebSocket        ┌─────────────────┐
+│   Browser 1-4   │ ◄────────────────────► │   Node.js Server │
+│   (Vanilla JS)  │                        │   (Express + WS)  │
+└─────────────────┘                        └────────┬──────────┘
+                                                    │
+                                                    ▼
+                                            ┌─────────────────┐
+                                            │   SQLite DB      │
+                                            │ (Rankings/Stats) │
+                                            └─────────────────┘
+```
 
-## 🛠️ Approach
-1. **Rule Adaptation**: Standard 3×3 Tic-Tac-Toe is too small for 4 players. A 4×4 board with a 3-in-a-row win condition balances gameplay length and strategic depth.
-2. **Real-Time Sync**: Use `Socket.io` for low-latency, event-driven state broadcasting. Server-authoritative design prevents client-side cheating.
-3. **Turn & Lobby Management**: Server queues incoming players. Once 4 join, a room is created, turn order is randomized, and the game begins.
-4. **Ranking Logic**: Simple point-based system:
-   - Win: `+15` points
-   - Loss: `-8` points
-   - Draw: `+3` points
-   - Minimum rank: `0` (prevents negative scores)
-   Stats are persisted per session/player name and updated atomically after each match.
-5. **Keep It Simple**: No build steps, no heavy frameworks, no external auth. Player identity is session-based (localStorage + name input). Code is modular but flat for easy maintenance.
-6. **Linux Ready**: Includes `systemd` service template and optional `docker-compose` for one-command deployment.
+- **Server-Authoritative State:** All move validation, turn management, and win detection happen on the backend to prevent cheating and ensure consistency.
+- **Real-Time Sync:** Socket.IO broadcasts board updates, turn changes, and ranking updates instantly to all connected players.
+- **Persistent Storage:** SQLite stores player profiles, match history, and ranking scores. No external database server required.
+- **Stateless Frontend:** The UI only renders what's visible in the viewport and fetches game state on-demand or via socket events.
 
-## 📁 Project Structure
+---
+
+## 🧠 Approach
+
+### 🎮 Gameplay Mechanics
+- **Infinite Board:** Implemented as a 2D coordinate plane `(x, y)`. Moves are stored as discrete coordinate points rather than a fixed matrix.
+- **Turn-Based Multiplayer:** Players join a room and take turns in a fixed order (P1 → P2 → P3 → P4). "Simultaneous" refers to real-time session presence and live updates, not concurrent move placement.
+- **Win Condition:** First player to align **5 marks** horizontally, vertically, or diagonally wins. (Adapted from Gomoku to prevent trivial wins on an unbounded grid.)
+- **Draw Condition:** Board is considered drawn if a configurable move limit is reached without a winner, or if players agree to draw.
+
+### 🌐 Infinite Grid Rendering
+- **Viewport-Based Rendering:** Only grid cells within the browser's visible area + a small margin are drawn.
+- **Coordinate Mapping:** Canvas/DOM elements are positioned using `(x * cellSize, y * cellSize)`. Panning/zooming adjusts the viewport offset.
+- **Sparse Data Structure:** Moves are stored as an array/object of `{player, x, y}`. Rendering iterates only over existing moves, keeping performance O(1) relative to visible area.
+
+### 📊 Ranking System
+- **Point-Based Scoring:** 
+  - Win: `+3` points
+  - Draw: `+1` point
+  - Loss: `0` points
+- **Leaderboard:** Stored in SQLite, queryable via REST `/api/rankings`. Resets only on manual admin action or configurable season cycle.
+- **Player Identity:** Simple nickname + session cookie. No login required to reduce complexity; stats are tied to nickname.
+
+### 🐧 Linux Deployment
+- Runs as a standard Node.js process.
+- Easily daemonized via `systemd`, `pm2`, or Docker.
+- Serves static files and WebSocket on a single port (e.g., `3000`).
+- Can be reverse-proxied via Nginx for HTTPS and production hardening.
+
+---
+
+## 📁 Structure
 ```
 four-player-ttt/
 ├── server/
-│   ├── index.js          # Express + Socket.io server, HTTP & WS setup
-│   ├── game.js           # Board logic, turn management, win/draw detection
-│   ├── ranking.js        # Player stats, rating calc, persistence layer
-│   └── package.json      # Backend dependencies
-├── public/
-│   ├── index.html        # Lobby + Game UI
-│   ├── style.css         # Responsive grid & leaderboard styling
-│   └── app.js            # Client-side Socket.io integration & UI renderer
+│   ├── index.js           # Express server, Socket.IO setup, static serving
+│   ├── gameManager.js     # Turn logic, move validation, win detection, room state
+│   └── db.js              # SQLite initialization, ranking CRUD operations
+├── client/
+│   ├── index.html         # Main UI, canvas/grid container, socket client init
+│   ├── style.css          # Responsive layout, player colors, UI states
+│   └── script.js          # Frontend: viewport panning, rendering, input handling
 ├── data/
-│   └── players.json      # Persistent ranking storage (gitignored)
-├── deploy/
-│   ├── ttt.service       # systemd unit file template
-│   └── docker-compose.yml# Optional containerized setup
-├── README.md             # This file
-└── .gitignore
+│   └── rankings.db        # Auto-generated SQLite database
+├── package.json           # Dependencies & scripts
+└── README.md              # Project documentation
 ```
 
-## 💻 Tech Stack
-| Layer        | Technology                          | Reason |
-|--------------|-------------------------------------|--------|
-| **Backend**  | Node.js + Express.js                | Lightweight, mature, easy Linux deployment |
-| **Real-Time**| Socket.io                           | Automatic fallbacks, room/namespace support, simple API |
-| **Frontend** | Vanilla HTML5, CSS3, ES6 JavaScript | Zero build step, fast, highly maintainable |
-| **Storage**  | `better-sqlite3` or native `fs` JSON| Embedded, zero-config, sufficient for lightweight rankings |
-| **Process Mgmt** | `systemd` or `PM2`              | Native Linux service management, auto-restart on crash |
-| **Deployment**   | Ubuntu/Debian, Nginx (optional), Docker (optional) | Standard, reproducible, production-ready |
+---
+
+## 🛠️ Tech Stack
+| Layer          | Technology                          | Rationale |
+|----------------|-------------------------------------|-----------|
+| **Backend**    | Node.js + Express + Socket.IO       | Minimal, event-driven, excellent real-time support |
+| **Database**   | SQLite (`better-sqlite3` or `sqlite3`) | Zero-config, file-based, ideal for lightweight Linux hosts |
+| **Frontend**   | Vanilla JS, HTML5 Canvas, CSS3      | No build step, fast rendering, easy to maintain |
+| **Deployment** | Linux (Ubuntu/Debian), systemd/pm2  | Native process management, auto-restart on failure |
+| **Optional**   | Nginx (reverse proxy), Let's Encrypt | Production-ready HTTPS & load handling |
+
+### 💡 Why This Stack?
+- **Low Complexity:** No TypeScript, bundlers, or heavy ORM required. Direct file execution.
+- **Linux Friendly:** Runs on any modern Linux distro with Node.js installed. SQLite requires no separate service.
+- **Scalable for Purpose:** Handles 4+ concurrent players per room efficiently. Multiple rooms can be added later without architectural changes.
 
 ---
-📦 **Next Steps**: Clone, run `npm install` in `/server`, start with `node index.js`, and open `http://<linux-ip>:3000` on four browsers. Add to systemd or Docker for production.
+
+🚀 **Next Steps:** Clone, `npm install`, `npm start`, and open `http://<linux-ip>:3000` in four browser windows to play.

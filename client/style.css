@@ -1,0 +1,181 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  color: #152536;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  gap: 1rem;
+  padding: 1rem;
+  height: 100vh;
+}
+
+.left,
+.center,
+.right {
+  background: white;
+  border-radius: 8px;
+  padding: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+button,
+input {
+  padding: 0.5rem;
+}
+
+.hidden {
+  display: none;
+}
+
+#boardCanvas {
+  width: 100%;
+  height: calc(100vh - 4rem);
+  border: 1px solid #d8dee4;
+  border-radius: 8px;
+  background: #fcfdff;
+  touch-action: none;
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.player {
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  background: #edf2f7;
+}
+
+.player.winner {
+  background: #fff7d1;
+  outline: 2px solid #f6c343;
+  font-weight: 700;
+  animation: winnerPulse 1.1s ease-in-out infinite;
+}
+
+.post-game {
+  margin: 0.6rem 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #f6c343;
+  background: #fff8dc;
+}
+
+.post-game p {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+
+#playAgainBtn {
+  background: #2b6cb0;
+  border: 0;
+  color: #fff;
+  border-radius: 6px;
+  animation: ctaPulse 1.2s ease-in-out infinite;
+}
+
+#replayLastBtn {
+  margin-left: 0.4rem;
+  border-radius: 6px;
+  border: 1px solid #2b6cb0;
+  background: #ebf4ff;
+  color: #1a365d;
+}
+
+#playBots {
+  border: 1px solid #2f855a;
+  background: #e6fffa;
+  color: #22543d;
+  border-radius: 6px;
+}
+
+.match-history {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.match-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+  background: #f8fafc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.match-meta {
+  font-size: 0.85rem;
+}
+
+.replay-btn {
+  border-radius: 6px;
+  border: 1px solid #805ad5;
+  background: #faf5ff;
+  color: #553c9a;
+}
+
+@keyframes winnerPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(246, 195, 67, 0.25);
+  }
+  50% {
+    transform: scale(1.01);
+    box-shadow: 0 0 0 6px rgba(246, 195, 67, 0);
+  }
+}
+
+@keyframes ctaPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem;
+  text-align: left;
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  #boardCanvas {
+    height: 420px;
+  }
+}

@@ -1,3 +1,7 @@
+node_modules/
 server/node_modules/
 data/players.json
+data/rankings.db
+data/rankings.db-shm
+data/rankings.db-wal
 .DS_Store
