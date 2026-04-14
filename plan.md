@@ -1,14 +1,31 @@
 # Development Plan
 
-- Task 1. Initialize project repository, create directory structure, and install Express, Socket.IO, and SQLite dependencies. Status: Done
-- Task 2. Set up Express server with static file routing and WebSocket listener configuration. Status: Done
-- Task 3. Design SQLite schema and implement ranking CRUD operations (player creation, match logging, score aggregation). Status: Done
-- Task 4. Develop server-side room manager: 4-player slot assignment, turn sequencing, and coordinate validation. Status: Done
-- Task 5. Implement infinite grid win-detection logic (5-in-a-row horizontal, vertical, diagonal) using sparse coordinate checks. Status: Done
-- Task 6. Build frontend HTML/CSS layout for game canvas, player status indicators, controls, and leaderboard panel. Status: Done
-- Task 7. Create Canvas-based viewport renderer with sparse drawing, mouse/touch panning, and zoom support for infinite navigation. Status: Done
-- Task 8. Integrate client-server WebSocket sync: emit moves, broadcast state updates, handle disconnects/reconnects gracefully. Status: Done
-- Task 9. Connect ranking REST API to frontend and trigger dynamic leaderboard refreshes after match resolution. Status: Done
-- Task 10. Test multiplayer synchronization, validate race conditions/invalid moves, and optimize viewport rendering performance. Status: Partial (server-side validation complete; full 4-client interactive stress still pending)
-- Task 11. Configure Linux deployment: systemd/pm2 service file, Nginx reverse proxy, environment hardening, and auto-restart rules. Status: Done
-- Task 12. Finalize documentation, run end-to-end validation against README requirements, and prepare production release. Status: Partial (implementation aligned; production Linux release validation pending target host)
+## Current Scope (Implemented)
+- Real-time 4-player Tic-Tac-Toe on an effectively infinite board (server-authoritative game state).
+- Matchmaking queue plus "play with bots" mode (1 human + 3 bots by default).
+- Win detection for 5-in-a-row (horizontal, vertical, both diagonals).
+- Rankings stored in SQLite (`better-sqlite3`) with win/draw/loss points.
+- Persistent match history with replay payloads and in-client replay playback.
+- Canvas-based board rendering with pan/zoom and winner-line highlighting.
+- Deployment templates for Docker Compose, PM2, systemd, and Nginx reverse proxy.
+
+## Verification Status
+- Core multiplayer flow: completed manually.
+- Bot flow and leaderboard exclusion for bot matches: completed manually.
+- Match replay persistence and playback: completed manually.
+- API checks (`/health`, `/api/rankings`, `/api/matches`): completed manually.
+- Long-running soak and adversarial stress testing (4+ active clients): pending.
+
+## Remaining Work / Next Iteration
+1. Add repeatable automated tests for:
+   - game rules and win detection,
+   - ranking updates and draw handling,
+   - replay serialization/deserialization,
+   - socket event flow (join/start/move/end).
+2. Add CI pipeline (lint + tests) to prevent regressions.
+3. Improve bot quality (smarter move scoring instead of mostly local random selection).
+4. Add optional match filters/search in history UI for faster replay lookup.
+5. Final production hardening:
+   - configure HTTPS and domain in Nginx,
+   - set backup/retention policy for `data/rankings.db`,
+   - add structured logs and basic uptime monitoring.

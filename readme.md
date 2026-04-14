@@ -1,95 +1,95 @@
-# Four-Player Infinite Tic-Tac-Toe with Ranking System
+# Four-Player Infinite Tic-Tac-Toe
 
-## 📖 Project Description
-A lightweight, real-time web application that enables **four players** to play Tic-Tac-Toe on an **infinite 2D grid**. The game features live state synchronization, automatic win detection, and a persistent ranking system. Designed to run efficiently on a standard Linux server with minimal dependencies, it provides a smooth, browser-based multiplayer experience without requiring heavy frameworks or external services.
+Real-time browser game for up to 4 players on an effectively infinite board.  
+The Node.js server is authoritative, synchronization runs over Socket.IO, rankings and match history are stored in SQLite, and finished matches can be replayed from saved move data.
 
----
+## Features
+- 4-player queue matchmaking with server-side turn enforcement.
+- "Play with bots" mode for instant matches.
+- Infinite-grid gameplay with 5-in-a-row win condition.
+- Canvas renderer with pan/zoom navigation.
+- Persistent leaderboard (`win +3`, `draw +1`, `loss +0`).
+- Match history with replay payloads and replay controls in the UI.
+- Winner announcement and winning-line highlight after game end.
 
-## 🏗️ Architecture
-The application follows a **client-server model** with an authoritative backend and a reactive frontend:
-
+## Architecture
 ```
-┌─────────────────┐       WebSocket        ┌─────────────────┐
-│   Browser 1-4   │ ◄────────────────────► │   Node.js Server │
-│   (Vanilla JS)  │                        │   (Express + WS)  │
-└─────────────────┘                        └────────┬──────────┘
-                                                    │
-                                                    ▼
-                                            ┌─────────────────┐
-                                            │   SQLite DB      │
-                                            │ (Rankings/Stats) │
-                                            └─────────────────┘
+Browser clients (HTML/CSS/JS + Canvas)
+        <-> Socket.IO / HTTP
+Node.js server (Express + game manager + ranking DB adapter)
+        <-> better-sqlite3
+SQLite database (players, matches, replay data)
 ```
 
-- **Server-Authoritative State:** All move validation, turn management, and win detection happen on the backend to prevent cheating and ensure consistency.
-- **Real-Time Sync:** Socket.IO broadcasts board updates, turn changes, and ranking updates instantly to all connected players.
-- **Persistent Storage:** SQLite stores player profiles, match history, and ranking scores. No external database server required.
-- **Stateless Frontend:** The UI only renders what's visible in the viewport and fetches game state on-demand or via socket events.
+Key points:
+- Game state is in memory and validated on the server.
+- Rankings and replay-enabled match history are persisted.
+- Bot matches are excluded from ranking updates by design.
 
----
+## API and Realtime Events
+HTTP endpoints:
+- `GET /health`
+- `GET /api/rankings`
+- `GET /api/matches`
 
-## 🧠 Approach
+Important Socket.IO events:
+- Lobby/session: `session:init`, `session:ready`, `lobby:joinQueue`, `lobby:playWithBots`, `lobby:queue`
+- Game flow: `game:start`, `game:move`, `game:update`, `game:end`
+- Data sync: `rankings:get`, `rankings:update`, `matches:get`, `matches:update`
+- Errors: `error:message`
 
-### 🎮 Gameplay Mechanics
-- **Infinite Board:** Implemented as a 2D coordinate plane `(x, y)`. Moves are stored as discrete coordinate points rather than a fixed matrix.
-- **Turn-Based Multiplayer:** Players join a room and take turns in a fixed order (P1 → P2 → P3 → P4). "Simultaneous" refers to real-time session presence and live updates, not concurrent move placement.
-- **Win Condition:** First player to align **5 marks** horizontally, vertically, or diagonally wins. (Adapted from Gomoku to prevent trivial wins on an unbounded grid.)
-- **Draw Condition:** Board is considered drawn if a configurable move limit is reached without a winner, or if players agree to draw.
+## Local Run
+Prerequisites:
+- Node.js 20+ recommended
+- npm
 
-### 🌐 Infinite Grid Rendering
-- **Viewport-Based Rendering:** Only grid cells within the browser's visible area + a small margin are drawn.
-- **Coordinate Mapping:** Canvas/DOM elements are positioned using `(x * cellSize, y * cellSize)`. Panning/zooming adjusts the viewport offset.
-- **Sparse Data Structure:** Moves are stored as an array/object of `{player, x, y}`. Rendering iterates only over existing moves, keeping performance O(1) relative to visible area.
-
-### 📊 Ranking System
-- **Point-Based Scoring:** 
-  - Win: `+3` points
-  - Draw: `+1` point
-  - Loss: `0` points
-- **Leaderboard:** Stored in SQLite, queryable via REST `/api/rankings`. Resets only on manual admin action or configurable season cycle.
-- **Player Identity:** Simple nickname + session cookie. No login required to reduce complexity; stats are tied to nickname.
-
-### 🐧 Linux Deployment
-- Runs as a standard Node.js process.
-- Easily daemonized via `systemd`, `pm2`, or Docker.
-- Serves static files and WebSocket on a single port (e.g., `3000`).
-- Can be reverse-proxied via Nginx for HTTPS and production hardening.
-
----
-
-## 📁 Structure
+```bash
+npm install
+npm start
 ```
-four-player-ttt/
-├── server/
-│   ├── index.js           # Express server, Socket.IO setup, static serving
-│   ├── gameManager.js     # Turn logic, move validation, win detection, room state
-│   └── db.js              # SQLite initialization, ranking CRUD operations
+
+Open `http://localhost:3000`.
+
+Environment variables:
+- `PORT` (default: `3000`)
+- `MAX_MOVES` (default: `300`) for draw cap
+
+## Data Storage
+- SQLite file: `data/rankings.db` (auto-created on first run)
+- Tables:
+  - `players`
+  - `matches`
+  - `match_replays`
+
+Reset local database:
+```bash
+rm -f data/rankings.db data/rankings.db-shm data/rankings.db-wal
+```
+
+## Deployment Templates
+- `deploy/docker-compose.yml` - simple containerized run.
+- `deploy/ecosystem.config.cjs` - PM2 process config.
+- `deploy/ttt.service` - systemd unit file.
+- `deploy/nginx.conf` - reverse proxy config for websockets.
+
+## Project Structure
+```
+tic-tac/
 ├── client/
-│   ├── index.html         # Main UI, canvas/grid container, socket client init
-│   ├── style.css          # Responsive layout, player colors, UI states
-│   └── script.js          # Frontend: viewport panning, rendering, input handling
-├── data/
-│   └── rankings.db        # Auto-generated SQLite database
-├── package.json           # Dependencies & scripts
-└── README.md              # Project documentation
+│   ├── index.html
+│   ├── script.js
+│   └── style.css
+├── deploy/
+│   ├── docker-compose.yml
+│   ├── ecosystem.config.cjs
+│   ├── nginx.conf
+│   └── ttt.service
+├── server/
+│   ├── db.js
+│   ├── gameManager.js
+│   └── index.js
+├── data/                 # runtime SQLite files
+├── package.json
+├── plan.md
+└── readme.md
 ```
-
----
-
-## 🛠️ Tech Stack
-| Layer          | Technology                          | Rationale |
-|----------------|-------------------------------------|-----------|
-| **Backend**    | Node.js + Express + Socket.IO       | Minimal, event-driven, excellent real-time support |
-| **Database**   | SQLite (`better-sqlite3` or `sqlite3`) | Zero-config, file-based, ideal for lightweight Linux hosts |
-| **Frontend**   | Vanilla JS, HTML5 Canvas, CSS3      | No build step, fast rendering, easy to maintain |
-| **Deployment** | Linux (Ubuntu/Debian), systemd/pm2  | Native process management, auto-restart on failure |
-| **Optional**   | Nginx (reverse proxy), Let's Encrypt | Production-ready HTTPS & load handling |
-
-### 💡 Why This Stack?
-- **Low Complexity:** No TypeScript, bundlers, or heavy ORM required. Direct file execution.
-- **Linux Friendly:** Runs on any modern Linux distro with Node.js installed. SQLite requires no separate service.
-- **Scalable for Purpose:** Handles 4+ concurrent players per room efficiently. Multiple rooms can be added later without architectural changes.
-
----
-
-🚀 **Next Steps:** Clone, `npm install`, `npm start`, and open `http://<linux-ip>:3000` in four browser windows to play.
