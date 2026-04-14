@@ -1,0 +1,15 @@
+[Unit]
+Description=Four Player Tic-Tac-Toe
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/four-player-ttt/server
+Environment=PORT=3000
+ExecStart=/usr/bin/node index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

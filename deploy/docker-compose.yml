@@ -1,0 +1,13 @@
+version: "3.9"
+services:
+  ttt:
+    image: node:20-alpine
+    working_dir: /app/server
+    command: sh -c "npm install && node index.js"
+    volumes:
+      - ../:/app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped
